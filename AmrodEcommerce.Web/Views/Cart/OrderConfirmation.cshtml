@@ -1,0 +1,25 @@
+@{
+    ViewData["Title"] = "Order Confirmed";
+}
+
+<section class="confirmation-section">
+    <div class="container container--narrow">
+        <div class="confirmation-card">
+            <div class="confirmation-icon" aria-hidden="true">✅</div>
+            <h1>Order Confirmed!</h1>
+            <p>Thank you for your order. Our team will be in touch shortly to arrange delivery and branding details.</p>
+
+            @if (ViewBag.OrderRefs != null)
+            {
+                <div class="order-refs">
+                    <strong>Order Reference(s):</strong>
+                    <p class="order-ref-numbers">@ViewBag.OrderRefs</p>
+                </div>
+            }
+
+            <a href="/" class="btn btn-primary" style="margin-top: 2rem;">
+                Continue Shopping
+            </a>
+        </div>
+    </div>
+</section>

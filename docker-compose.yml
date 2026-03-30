@@ -1,0 +1,54 @@
+version: "3.9"
+
+# ─────────────────────────────────────────────────────────────────────────────
+# Amrod E-Commerce – Docker Compose
+#
+# Usage:
+#   docker compose up --build
+#
+# Services:
+#   api  → http://localhost:5000  (Swagger at /swagger)
+#   web  → http://localhost:5001
+# ─────────────────────────────────────────────────────────────────────────────
+
+services:
+
+  api:
+    build:
+      context: .
+      dockerfile: AmrodEcommerce.API/Dockerfile
+    container_name: amrod-api
+    ports:
+      - "5000:80"
+    environment:
+      - ASPNETCORE_ENVIRONMENT=Development
+      - ASPNETCORE_URLS=http://+:80
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:80/api/products"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+    networks:
+      - amrod-net
+
+  web:
+    build:
+      context: .
+      dockerfile: AmrodEcommerce.Web/Dockerfile
+    container_name: amrod-web
+    ports:
+      - "5001:80"
+    environment:
+      - ASPNETCORE_ENVIRONMENT=Development
+      - ASPNETCORE_URLS=http://+:80
+      - ApiBaseUrl=http://api:80/          # Uses Docker service name, not localhost
+    depends_on:
+      api:
+        condition: service_healthy
+    networks:
+      - amrod-net
+
+networks:
+  amrod-net:
+    driver: bridge

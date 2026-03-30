@@ -1,0 +1,108 @@
+@model CartViewModel
+@{
+    ViewData["Title"] = "Shopping Cart";
+}
+
+<section class="cart-section">
+    <div class="container">
+        <h1>Shopping Cart</h1>
+
+        @if (Model.IsEmpty)
+        {
+            <div class="empty-state" role="status">
+                <p>Your cart is empty. <a href="/">Browse the catalog</a> to add products.</p>
+            </div>
+        }
+        else
+        {
+            <div class="cart-layout">
+
+                <!-- Cart Items Table -->
+                <div class="cart-items">
+                    <table class="cart-table" aria-label="Cart items">
+                        <thead>
+                            <tr>
+                                <th scope="col">Product</th>
+                                <th scope="col">Unit Price</th>
+                                <th scope="col">Quantity</th>
+                                <th scope="col">Line Total</th>
+                                <th scope="col"><span class="sr-only">Actions</span></th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var item in Model.Items)
+                            {
+                                <tr>
+                                    <td class="cart-item-name">
+                                        <img src="@item.ImageUrl"
+                                             alt="@item.Name"
+                                             class="cart-item-thumb"
+                                             width="60"
+                                             height="45"
+                                             loading="lazy" />
+                                        <a href="/Home/Product/@item.ProductId">@item.Name</a>
+                                    </td>
+                                    <td>R @item.Price.ToString("N2")</td>
+                                    <td>
+                                        <form asp-controller="Cart" asp-action="UpdateQuantity" method="post" class="qty-form">
+                                            @Html.AntiForgeryToken()
+                                            <input type="hidden" name="productId" value="@item.ProductId" />
+                                            <input type="number"
+                                                   name="quantity"
+                                                   value="@item.Quantity"
+                                                   min="1"
+                                                   max="9999"
+                                                   class="qty-input"
+                                                   aria-label="Quantity for @item.Name"
+                                                   onchange="this.form.submit()" />
+                                        </form>
+                                    </td>
+                                    <td>R @item.LineTotal.ToString("N2")</td>
+                                    <td>
+                                        <form asp-controller="Cart" asp-action="Remove" method="post">
+                                            @Html.AntiForgeryToken()
+                                            <input type="hidden" name="productId" value="@item.ProductId" />
+                                            <button type="submit"
+                                                    class="btn-remove"
+                                                    aria-label="Remove @item.Name from cart">
+                                                ✕
+                                            </button>
+                                        </form>
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+
+                <!-- Order Summary -->
+                <aside class="cart-summary" aria-label="Order summary">
+                    <h2>Order Summary</h2>
+
+                    <dl class="summary-list">
+                        <dt>Subtotal (excl. VAT)</dt>
+                        <dd>R @Model.SubTotal.ToString("N2")</dd>
+
+                        <dt>VAT (15%)</dt>
+                        <dd>R @Model.Vat.ToString("N2")</dd>
+
+                        <dt class="summary-total">Total</dt>
+                        <dd class="summary-total">R @Model.Total.ToString("N2")</dd>
+                    </dl>
+
+                    <form asp-controller="Cart" asp-action="Checkout" method="post">
+                        @Html.AntiForgeryToken()
+                        <button type="submit" class="btn btn-primary btn-block btn-large">
+                            Place Order
+                        </button>
+                    </form>
+
+                    <a href="/" class="btn btn-secondary btn-block" style="margin-top: 0.75rem;">
+                        ← Continue Shopping
+                    </a>
+                </aside>
+
+            </div>
+        }
+    </div>
+</section>

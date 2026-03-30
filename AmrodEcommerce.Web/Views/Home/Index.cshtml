@@ -1,0 +1,167 @@
+@model ProductListViewModel
+@{
+    ViewData["Title"] = Model.PageTitle;
+}
+
+<section class="catalog-section">
+    <div class="container">
+
+        <h1 class="page-title">@Model.PageTitle</h1>
+        <p class="result-count" aria-live="polite">
+            @Model.TotalCount product@(Model.TotalCount != 1 ? "s" : "") found
+        </p>
+
+       
+        <form class="filter-form" method="get" action="/" aria-label="Filter products" novalidate>
+            <div class="filter-row">
+
+                <div class="filter-group filter-group--search">
+                    <label for="search">Search</label>
+                    <input type="search" id="search" name="search" value="@Model.Search"
+                           placeholder="Name or description…" aria-label="Search products" autocomplete="off" />
+                </div>
+
+                <div class="filter-group">
+                    <label for="minPrice">Min Price (R)</label>
+                    <input type="number" id="minPrice" name="minPrice" value="@Model.MinPrice" min="0" step="0.01"
+                           placeholder="0" aria-label="Minimum price"
+                           class="@(ViewData.ModelState["minPrice"]?.Errors.Any() == true ? "input-error" : "")" />
+                    @if (ViewData.ModelState["minPrice"]?.Errors.Any() == true)
+                    {
+                        <span class="field-error"
+                              role="alert">@ViewData.ModelState["minPrice"]!.Errors[0].ErrorMessage</span>
+                    }
+                </div>
+
+                <div class="filter-group">
+                    <label for="maxPrice">Max Price (R)</label>
+                    <input type="number" id="maxPrice" name="maxPrice" value="@Model.MaxPrice" min="0" step="0.01"
+                           placeholder="Any" aria-label="Maximum price"
+                           class="@(ViewData.ModelState["maxPrice"]?.Errors.Any() == true ? "input-error" : "")" />
+                    @if (ViewData.ModelState["maxPrice"]?.Errors.Any() == true)
+                    {
+                        <span class="field-error"
+                              role="alert">@ViewData.ModelState["maxPrice"]!.Errors[0].ErrorMessage</span>
+                    }
+                </div>
+
+                <div class="filter-group filter-group--check">
+                    <label>
+                        <input type="checkbox" name="inStockOnly" value="true" @(Model.InStockOnly ? "checked" : "")
+                               aria-label="Show in-stock items only" />
+                        In Stock Only
+                    </label>
+                </div>
+
+                <div class="filter-group">
+                    <label for="sortBy">Sort By</label>
+                    <select id="sortBy" name="sortBy" aria-label="Sort products">
+                        <option value="">Default</option>
+
+                        @if (Model.SortBy == "price_asc")
+                        {
+                            <option value="price_asc" selected="selected">Price: Low → High</option>
+                        }
+                        else
+                        {
+                            <option value="price_asc">Price: Low → High</option>
+                        }
+
+                        @if (Model.SortBy == "price_desc")
+                        {
+                            <option value="price_desc" selected="selected">Price: High → Low</option>
+                        }
+                        else
+                        {
+                            <option value="price_desc">Price: High → Low</option>
+                        }
+
+                        @if (Model.SortBy == "name_asc")
+                        {
+                            <option value="name_asc" selected="selected">Name: A → Z</option>
+                        }
+                        else
+                        {
+                            <option value="name_asc">Name: A → Z</option>
+                        }
+
+                        @if (Model.SortBy == "name_desc")
+                        {
+                            <option value="name_desc" selected="selected">Name: Z → A</option>
+                        }
+                        else
+                        {
+                            <option value="name_desc">Name: Z → A</option>
+                        }
+                    </select>
+                </div>
+
+                <div class="filter-group filter-group--actions">
+                    <button type="submit" class="btn btn-primary">Filter</button>
+                    <a href="/" class="btn btn-secondary">Clear</a>
+                </div>
+            </div>
+
+            @if (ViewData.ModelState["priceRange"]?.Errors.Any() == true)
+            {
+                <p class="field-error" role="alert">@ViewData.ModelState["priceRange"]!.Errors[0].ErrorMessage</p>
+            }
+        </form>
+
+       
+        @if (!Model.Products.Any())
+        {
+            <div class="empty-state" role="status">
+                <p>No products match your search criteria. <a href="/">Clear filters</a></p>
+            </div>
+        }
+        else
+        {
+            <ul class="product-grid" role="list" aria-label="Product catalog">
+                @foreach (var product in Model.Products)
+                {
+                    <li class="product-card @(!product.IsAvailable ? "product-card--out-of-stock" : "")">
+                        <a href="/Home/Product/@product.Id" class="product-card__link" aria-label="View @product.Name details">
+                            <div class="product-card__image-wrapper">
+                                <img src="@product.ImageUrl" alt="@product.Name" class="product-card__image" loading="lazy"
+                                     width="400" height="300" />
+                                @if (!product.IsAvailable)
+                                {
+                                    <span class="badge badge--out-of-stock" aria-label="Out of stock">Out of Stock</span>
+                                }
+                                @if (product.IsPriceOnRequest)
+                                {
+                                    <span class="badge badge--por" aria-label="Price on request">POA</span>
+                                }
+                            </div>
+                            <div class="product-card__body">
+                                <span class="product-card__category">@product.Category</span>
+                                <h2 class="product-card__name">@product.Name</h2>
+                                <p class="product-card__description">
+                                    @(product.Description.Length > 80 ? product.Description[..77] + "…" : product.Description)
+                                </p>
+                                <div class="product-card__footer">
+                                    <span class="product-card__price @(product.IsPriceOnRequest ? "price--por" : "")">
+                                        @product.DisplayPrice
+                                    </span>
+                                    <span class="product-card__stock">
+                                        @if (product.IsAvailable)
+                                        {
+                                            <text>@product.Stock in stock</text>
+                                        }
+                                        else
+                                        {
+
+                                            <text>Out of stock</text>
+                                        }
+                                    </span>
+                                </div>
+                            </div>
+                        </a>
+                    </li>
+                }
+            </ul>
+        }
+
+    </div>
+</section>

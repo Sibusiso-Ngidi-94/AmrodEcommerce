@@ -1,0 +1,123 @@
+name: Amrod E-Commerce CI/CD
+
+on:
+  push:
+    branches: [main, develop]
+  pull_request:
+    branches: [main]
+
+env:
+  DOTNET_VERSION: "8.0.x"
+  REGISTRY: ghcr.io
+  IMAGE_API: ${{ github.repository }}/amrod-api
+  IMAGE_WEB: ${{ github.repository }}/amrod-web
+
+jobs:
+  # ── Build & Test ─────────────────────────────────────────────────────────────
+  build-and-test:
+    name: Build & Test
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup .NET ${{ env.DOTNET_VERSION }}
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: ${{ env.DOTNET_VERSION }}
+
+      - name: Restore dependencies
+        run: dotnet restore AmrodEcommerce.sln
+
+      - name: Build (Release)
+        run: dotnet build AmrodEcommerce.sln --configuration Release --no-restore
+
+      - name: Run unit tests
+        run: |
+          dotnet test AmrodEcommerce.Tests/AmrodEcommerce.Tests.csproj \
+            --configuration Release \
+            --no-build \
+            --verbosity normal \
+            --logger "trx;LogFileName=test-results.trx" \
+            --collect:"XPlat Code Coverage"
+
+      - name: Upload test results
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: test-results
+          path: "**/TestResults/**/*.trx"
+
+      - name: Upload coverage
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: coverage-report
+          path: "**/TestResults/**/coverage.cobertura.xml"
+
+  # ── Docker Build & Push (main branch only) ───────────────────────────────────
+  docker-publish:
+    name: Docker Build & Push
+    runs-on: ubuntu-latest
+    needs: build-and-test
+    if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+
+    permissions:
+      contents: read
+      packages: write
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Log in to Container Registry
+        uses: docker/login-action@v3
+        with:
+          registry: ${{ env.REGISTRY }}
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Build & push API image
+        uses: docker/build-push-action@v5
+        with:
+          context: .
+          file: AmrodEcommerce.API/Dockerfile
+          push: true
+          tags: ${{ env.REGISTRY }}/${{ env.IMAGE_API }}:latest,${{ env.REGISTRY }}/${{ env.IMAGE_API }}:${{ github.sha }}
+
+      - name: Build & push Web image
+        uses: docker/build-push-action@v5
+        with:
+          context: .
+          file: AmrodEcommerce.Web/Dockerfile
+          push: true
+          tags: ${{ env.REGISTRY }}/${{ env.IMAGE_WEB }}:latest,${{ env.REGISTRY }}/${{ env.IMAGE_WEB }}:${{ github.sha }}
+
+  # ── Deploy to Azure Container Apps (main branch only) ────────────────────────
+  deploy:
+    name: Deploy to Azure
+    runs-on: ubuntu-latest
+    needs: docker-publish
+    if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+    environment: production
+
+    steps:
+      - name: Azure Login
+        uses: azure/login@v1
+        with:
+          creds: ${{ secrets.AZURE_CREDENTIALS }}
+
+      - name: Deploy API to Container Apps
+        uses: azure/container-apps-deploy-action@v1
+        with:
+          containerAppName: amrod-api
+          resourceGroup: amrod-rg
+          imageToDeploy: ${{ env.REGISTRY }}/${{ env.IMAGE_API }}:${{ github.sha }}
+
+      - name: Deploy Web to Container Apps
+        uses: azure/container-apps-deploy-action@v1
+        with:
+          containerAppName: amrod-web
+          resourceGroup: amrod-rg
+          imageToDeploy: ${{ env.REGISTRY }}/${{ env.IMAGE_WEB }}:${{ github.sha }}

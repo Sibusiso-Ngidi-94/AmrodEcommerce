@@ -1,0 +1,98 @@
+@model ProductViewModel
+@{
+    ViewData["Title"] = Model.Name;
+}
+
+<section class="product-detail-section">
+    <div class="container">
+
+        <nav class="breadcrumb" aria-label="Breadcrumb">
+            <ol>
+                <li><a href="/">Catalog</a></li>
+                <li aria-current="page">@Model.Name</li>
+            </ol>
+        </nav>
+
+        <div class="product-detail">
+
+            <!-- Image -->
+            <div class="product-detail__image-panel">
+                <img src="@Model.ImageUrl"
+                     alt="@Model.Name – product image"
+                     class="product-detail__image"
+                     width="600"
+                     height="450" />
+            </div>
+
+        
+            <div class="product-detail__info">
+                <span class="product-detail__category">@Model.Category</span>
+                <h1 class="product-detail__name">@Model.Name</h1>
+
+                <p class="product-detail__description">@Model.Description</p>
+
+                <div class="product-detail__price-row">
+                    <span class="product-detail__price @(Model.IsPriceOnRequest ? "price--por" : "")">
+                        @Model.DisplayPrice
+                    </span>
+                    @if (Model.IsPriceOnRequest)
+                    {
+                        <p class="por-note">Contact our sales team for a personalised quote on this product.</p>
+                    }
+                </div>
+
+                <div class="product-detail__stock-row">
+                    @if (Model.IsAvailable)
+                    {
+                        <span class="stock-badge stock-badge--in" aria-label="In stock">✓ In Stock (@Model.Stock available)</span>
+                    }
+                    else
+                    {
+                        <span class="stock-badge stock-badge--out" aria-label="Out of stock">✗ Out of Stock</span>
+                    }
+                </div>
+
+             
+                @if (Model.IsAvailable && !Model.IsPriceOnRequest)
+                {
+                    <form asp-controller="Cart" asp-action="Add" method="post" class="add-to-cart-form">
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" name="productId" value="@Model.Id" />
+
+                        <div class="qty-row">
+                            <label for="quantity">Quantity</label>
+                            <input type="number"
+                                   id="quantity"
+                                   name="quantity"
+                                   value="1"
+                                   min="1"
+                                   max="@Model.Stock"
+                                   aria-label="Quantity to add"
+                                   required />
+                        </div>
+
+                        <button type="submit" class="btn btn-primary btn-large">
+                            🛒 Add to Cart
+                        </button>
+                    </form>
+                }
+                else if (Model.IsPriceOnRequest)
+                {
+                    <a href="mailto:sales@amrod.co.za?subject=Price Enquiry: @Uri.EscapeDataString(Model.Name)"
+                       class="btn btn-secondary btn-large"
+                       aria-label="Contact sales for pricing on @Model.Name">
+                        ✉ Contact Sales for Pricing
+                    </a>
+                }
+                else
+                {
+                    <button class="btn btn-disabled btn-large" disabled aria-disabled="true">
+                        Out of Stock
+                    </button>
+                }
+
+            </div>
+        </div>
+
+    </div>
+</section>
